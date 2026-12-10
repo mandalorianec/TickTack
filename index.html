@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Тик-так</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="game.js" defer></script>
+</head>
+<body>
+    <header class="header">
+        <h1>Тик-так</h1>
+        <button id="openRating" class="small">🏆 Рейтинг</button>
+    </header>
+    <main>
+        <section id="welcome" class="screen">
+            <form id="login">
+                <label for="name">Имя игрока</label>
+                <input id="name" maxlength="30" placeholder="Ваше имя" required>
+                <label class="check"><input type="checkbox" id="testMode"> Режим проверки</label>
+            </form>
+            <div class="map-heading"><h2>Карта приключений</h2><span id="mapScore">0 / 3 уровней</span></div>
+            <div class="map">
+                <svg viewBox="0 0 800 440" preserveAspectRatio="none" aria-hidden="true">
+                    <rect width="800" height="440" fill="#dcebc0"/>
+                    <path d="M0 130 Q100 20 240 100 T500 75 T800 100 V0 H0Z" fill="#bfd99f"/>
+                    <path d="M0 350 Q140 210 310 345 T650 310 T800 305 V440 H0Z" fill="#bad39a"/>
+                    <path d="M740 -30 Q590 75 735 170 T680 440" stroke="#9bd5df" stroke-width="50" fill="none"/>
+                    <path d="M170 125 C360 0 630 75 550 165 S110 200 330 345" fill="none" stroke="#c6a56c" stroke-width="36" stroke-linecap="round"/>
+                    <path d="M170 125 C360 0 630 75 550 165 S110 200 330 345" fill="none" stroke="#f2d9a2" stroke-width="29" stroke-linecap="round"/>
+                    <path d="M170 125 C360 0 630 75 550 165 S110 200 330 345" fill="none" stroke="#fff2d0" stroke-width="3" stroke-dasharray="7 12"/>
+                    <g fill="#789e61" stroke="#5d864e" stroke-width="2">
+                        <path d="M45 95 l-18 40 h36Z M85 65 l-23 50 h46Z M410 40 l-19 42 h38Z M460 24 l-19 42 h38Z M60 285 l-24 52 h48Z M110 305 l-17 42 h34Z M580 340 l-23 53 h46Z M640 315 l-19 43 h38Z M755 235 l-17 38 h34Z"/>
+                    </g>
+                </svg>
+                <button class="location tower-location" data-level="0" form="login" type="submit"><span class="location-icon">🕰️</span><strong>Часы</strong><small class="location-status">Уровень 1</small></button>
+                <button class="location lights-location" data-level="1" form="login" type="submit"><span class="location-icon">💡</span><strong>Лампочки</strong><small class="location-status">Уровень 2</small></button>
+                <button class="location mouse-location" data-level="2" form="login" type="submit"><span class="location-icon">🐭</span><strong>Мышь</strong><small class="location-status">Уровень 3</small></button>
+            </div>
+            <div class="map-footer"><p id="mapMessage" aria-live="polite">Выберите любое испытание. Для прохождения – 3 верных задания из 5.</p><button id="finishAdventure" hidden>Завершить игру</button></div>
+        </section>
+        <section id="game" class="screen" hidden>
+            <div class="game-heading"><button id="backMap" class="small">← К карте</button><h2 id="title"></h2><span id="player"></span></div>
+            <div class="info"><span id="round"></span><span id="correct"></span><span id="score"></span><span id="time"></span></div>
+            <div id="progress" aria-label="Прогресс заданий"><span></span><span></span><span></span><span></span><span></span></div>
+            <p id="question" aria-live="polite"></p>
+            <div id="field"></div>
+            <p id="result" aria-live="polite"></p>
+            <div class="actions">
+                <button id="startPreview" hidden>Старт</button>
+                <button id="collect" hidden>🧀 Подобрать сыр</button>
+                <button id="next" hidden>Следующее задание</button>
+                <button id="testAnswer" class="small" hidden>Засчитать задание</button>
+                <button id="end" class="small">Завершить уровень</button>
+            </div>
+        </section>
+        <section id="ratingScreen" class="screen" hidden>
+            <div id="final" hidden><h2>🏆 Приключение завершено!</h2><p id="finalResult"></p><div id="breakdown"></div></div>
+            <h2>Рейтинг игроков</h2>
+            <div class="table-wrap"><table><thead><tr><th>Место</th><th>Имя</th><th>Баллы</th><th>Уровни</th></tr></thead><tbody id="rating"></tbody></table><p id="empty" hidden>Пока нет результатов.</p></div>
+            <div class="actions"><button id="restart">К карте</button></div>
+        </section>
+    </main>
+</body>
+</html>
