@@ -209,7 +209,7 @@ function answer(elapsed, valid) {
 
 function firstLevel() {
     seconds = random(3, 5 + Math.floor((round + 1) / 2));
-    question.textContent = 'Нажмите «Старт», затем «Стоп» через ' + seconds + ' с. Часы идут с неправильной скоростью. Можно использовать пробел.';
+    question.textContent = 'Нажмите «Старт», затем «Стоп» через ' + seconds + ' с. Часы идут с неправильной скоростью.';
     field.innerHTML = '<svg class="scenery" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 80 Q20 58 45 80 T100 72 V100 H0Z" fill="#bfd499"/><path d="M12 82 V60 M87 83 V58" stroke="#98774f" stroke-width="2"/><path d="M12 40 L5 66 H19Z M87 38 L80 64 H94Z" fill="#799d63"/></svg>';
     var tower = makeElement('div', 'tower', '');
     tower.innerHTML = '<div class="object clock"><span class="clock-top">12</span><span class="clock-right">3</span><span class="clock-bottom">6</span><span class="clock-left">9</span><div class="hand"></div></div>';
