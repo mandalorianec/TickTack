@@ -14,7 +14,6 @@ var startPreview = document.getElementById('startPreview');
 var collect = document.getElementById('collect');
 var locations = document.querySelectorAll('.location');
 var titles = ['Часы', 'Лампочки', 'Мышь'];
-// Тут инициализируем параметры игры
 var limits = [90, 75, 60];
 var errors = [[1.5, 1.5, 1, 1, 0.5], [1.5, 1, 1, 0.5, 0.5], [1, 1, 0.5, 0.5, 0.5]];
 var rewards = [50, 100, 150];
@@ -41,10 +40,8 @@ var stage = '';
 var action = null;
 var flashTimers = [];
 var mouse = null;
-var cheese = null;
-var cheeseX = 0;
-var cheeseY = 0;
-var cheeseTaken = false;
+var cheeses = [];
+var cheeseCount = 0;
 var points = [];
 var routeWidth = 18;
 var dragging = false;
@@ -125,15 +122,20 @@ function showTime() {
     if (deadline && left === 0) finishLevel('Время вышло.');
 }
 
-function clearField() {
+function stopFlashes() {
     for (var i = 0; i < flashTimers.length; i++) clearTimeout(flashTimers[i]);
     flashTimers = [];
+}
+
+function clearField() {
+    stopFlashes();
     clearInterval(lampTimer);
     lampTimer = 0;
     dragging = false;
     pointer = null;
     action = null;
-    cheese = null;
+    cheeses = [];
+    next.disabled = false;
     field.innerHTML = '';
     startPreview.hidden = true;
     collect.hidden = true;
@@ -176,7 +178,7 @@ function addScore(value) {
     levelScores[level] += value;
 }
 
-function answer(elapsed, valid) {
+function answer(elapsed, valid, failure) {
     if (stage !== 'measure') return;
     if (deadline && Date.now() >= deadline) {
         finishLevel('Время вышло.');
@@ -186,10 +188,12 @@ function answer(elapsed, valid) {
     stage = 'answered';
     testAnswer.hidden = true;
     collect.hidden = true;
+    startPreview.hidden = true;
     action = null;
     var difference = Math.abs(roundTime(elapsed) - seconds);
-    var message = 'Нужно: ' + formatTime(seconds) + ' с. Получилось: ' + formatTime(elapsed) + ' с. ';
-    if (difference <= errors[level][round - 1] && valid) {
+    var message = 'Нужно: ' + formatTime(seconds) + ' с. Получилось: ' + formatTime(elapsed) + ' с. Погрешность: ' + formatTime(difference) + ' с. ';
+    var success = difference <= errors[level][round - 1] && valid;
+    if (success) {
         correct++;
         addScore(rewards[level]);
         roundResults.push(true);
@@ -197,19 +201,20 @@ function answer(elapsed, valid) {
     } else {
         addScore(-penalties[level]);
         roundResults.push(false);
-        if (!valid) message += 'Мышка не прошла по дорожке до норки. ';
+        if (!valid) message += (failure || 'Мышка не прошла по дорожке до норки.') + ' ';
         result.textContent = message + 'Ошибка. −' + penalties[level] + ' баллов.';
     }
-    if (level === 2 && cheeseTaken) result.textContent += ' Сыр: +20.';
+    if (level === 2 && cheeseCount > 0) result.textContent += ' Сыр: +' + (cheeseCount * 20) + ' баллов.';
     showInfo();
     next.textContent = round === 5 ? 'К карте' : 'Следующее задание';
     next.hidden = false;
+    if (level === 1) showLampResult(success);
     showTime();
 }
 
 function firstLevel() {
     seconds = random(3, 5 + Math.floor((round + 1) / 2));
-    question.textContent = 'Нажмите «Старт», затем «Стоп» через ' + seconds + ' с. Часы идут с неправильной скоростью.';
+    question.textContent = 'Нажмите «Старт», затем «Стоп» через ' + seconds + ' с. Часы идут с неправильной скоростью. Можно использовать пробел.';
     field.innerHTML = '<svg class="scenery" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 80 Q20 58 45 80 T100 72 V100 H0Z" fill="#bfd499"/><path d="M12 82 V60 M87 83 V58" stroke="#98774f" stroke-width="2"/><path d="M12 40 L5 66 H19Z M87 38 L80 64 H94Z" fill="#799d63"/></svg>';
     var tower = makeElement('div', 'tower', '');
     tower.innerHTML = '<div class="object clock"><span class="clock-top">12</span><span class="clock-right">3</span><span class="clock-bottom">6</span><span class="clock-left">9</span><div class="hand"></div></div>';
@@ -312,13 +317,42 @@ function secondLevel() {
     });
 }
 
+function showLampResult(success) {
+    stopFlashes();
+    clearInterval(lampTimer);
+    lampTimer = 0;
+    var lamps = field.querySelectorAll('.lamp');
+    var colors = ['#f7d76b', '#92e6a7', '#8dd8ff', '#e8a7f6', '#ffb28a'];
+    for (var i = 0; i < lamps.length; i++) {
+        lamps[i].disabled = true;
+        lamps[i].classList.remove('on');
+        position(lamps[i], (i + 0.5) * 100 / lamps.length, 68);
+        var color = random(0, colors.length - 1);
+        lamps[i].style.setProperty('--first-color', colors[color]);
+        lamps[i].style.setProperty('--second-color', colors[(color + random(1, colors.length - 1)) % colors.length]);
+        if (success) lamps[i].classList.add('lamp-success');
+        else lamps[i].classList.add('lamp-error');
+    }
+    question.textContent = 'Задание завершено. Посмотрите результат.';
+    var summary = makeElement('div', 'round-summary', result.textContent);
+    if (success) summary.classList.add('summary-success');
+    else summary.classList.add('summary-error');
+    next.disabled = true;
+    flashTimers.push(setTimeout(function () {
+        for (var i = 0; i < lamps.length; i++) {
+            lamps[i].classList.remove('lamp-success', 'lamp-error');
+        }
+        next.disabled = false;
+    }, 5000));
+}
+
 function thirdLevel() {
     seconds = random(3, 5);
     stage = 'sleep';
-    cheeseTaken = false;
+    cheeseCount = 0;
     collect.hidden = false;
     collect.disabled = true;
-    question.textContent = 'Разбудите мышку двойным нажатием. Проведите её до норки за ' + seconds + ' с. Сыр можно собрать за +20 баллов.';
+    question.textContent = 'Разбудите мышку двойным нажатием. Проведите её до норки за ' + seconds + ' с. Каждый сыр: +20 баллов. Не сходите с дорожки.';
     points = [];
     var count = round + 2;
     routeWidth = 26 - round * 2;
@@ -339,11 +373,7 @@ function thirdLevel() {
     field.innerHTML = '<svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="#8eaf72" stroke-width=".6" fill="none"><path d="M5 10 l2 -3 1 4 2 -3 M90 10 l2 -3 1 4 2 -3 M5 91 l2 -3 1 4 2 -3 M90 91 l2 -3 1 4 2 -3"/></g><polyline points="' + path + '" fill="none" stroke="#ad996d" stroke-width="' + (routeWidth + 1) + '" stroke-linejoin="round" stroke-linecap="round"/><polyline points="' + path + '" fill="none" stroke="#e9d39f" stroke-width="' + routeWidth + '" stroke-linejoin="round" stroke-linecap="round"/><polyline points="' + path + '" fill="none" stroke="#bca374" stroke-width="0.5" stroke-dasharray="2 2"/></svg>';
     var hole = makeElement('div', 'object hole', '');
     position(hole, points[points.length - 1][0], points[points.length - 1][1]);
-    var cheesePoint = points[random(1, points.length - 2)];
-    cheeseX = cheesePoint[0];
-    cheeseY = cheesePoint[1];
-    cheese = makeElement('span', 'object cheese', '🧀');
-    position(cheese, cheeseX, cheeseY);
+    spawnCheeses();
     mouse = makeElement('button', 'object mouse sleeping', '🐭');
     mouse.setAttribute('aria-label', 'Мышка');
     position(mouse, points[0][0], points[0][1]);
@@ -352,7 +382,7 @@ function thirdLevel() {
         if (stage !== 'sleep') return;
         mouse.classList.remove('sleeping');
         stage = 'ready';
-        question.textContent = 'Проведите мышку до норки за ' + seconds + ' с. Сыр: пробел или кнопка вторым пальцем.';
+        question.textContent = 'Проведите мышку до норки за ' + seconds + ' с. Сыр: пробел или кнопка вторым пальцем. Не сходите с дорожки.';
         showTime();
     }
     mouse.addEventListener('dblclick', wakeMouse);
@@ -378,7 +408,40 @@ function thirdLevel() {
     });
 }
 
-function nearRoute(x, y) {
+function spawnCheeses() {
+    var count = random(2, 4);
+    var candidates = [];
+    var first = points[0];
+    var last = points[points.length - 1];
+    for (var x = 8; x <= 92; x += 4) {
+        for (var y = 10; y <= 90; y += 4) {
+            if (Math.hypot(x - first[0], y - first[1]) < 12) continue;
+            if (Math.hypot(x - last[0], y - last[1]) < 12) continue;
+            candidates.push([x, y]);
+        }
+    }
+    for (var i = 0; i < count; i++) {
+        var available = [];
+        for (var j = 0; j < candidates.length; j++) {
+            var point = candidates[j];
+            if (i === 0 && !nearRoute(point[0], point[1])) continue;
+            if (i === 1 && nearRoute(point[0], point[1], 8)) continue;
+            available.push(point);
+        }
+        if (available.length === 0) available = candidates;
+        if (available.length === 0) break;
+        var chosen = available[random(0, available.length - 1)];
+        var cheese = makeElement('span', 'object cheese', '🧀');
+        position(cheese, chosen[0], chosen[1]);
+        cheeses.push({ element: cheese, x: chosen[0], y: chosen[1], taken: false });
+        candidates = candidates.filter(function (point) {
+            return Math.hypot(point[0] - chosen[0], point[1] - chosen[1]) >= 14;
+        });
+    }
+}
+
+function nearRoute(x, y, margin) {
+    if (!margin) margin = 0;
     for (var i = 0; i < points.length - 1; i++) {
         var a = points[i];
         var b = points[i + 1];
@@ -387,7 +450,7 @@ function nearRoute(x, y) {
         var part = ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy);
         part = Math.max(0, Math.min(1, part));
         var distance = Math.hypot(x - a[0] - part * dx, y - a[1] - part * dy);
-        if (distance <= routeWidth / 2) return true;
+        if (distance <= routeWidth / 2 + margin) return true;
     }
     return false;
 }
@@ -396,6 +459,10 @@ function moveMouse(event) {
     var rect = field.getBoundingClientRect();
     var x = (event.clientX - rect.left - field.clientLeft) / field.clientWidth * 100;
     var y = (event.clientY - rect.top - field.clientTop) / field.clientHeight * 100;
+    var marginX = Math.min(50, mouse.offsetWidth / field.clientWidth * 50);
+    var marginY = Math.min(50, mouse.offsetHeight / field.clientHeight * 50);
+    x = Math.max(marginX, Math.min(100 - marginX, x));
+    y = Math.max(marginY, Math.min(100 - marginY, y));
     var steps = Math.max(1, Math.ceil(Math.hypot(x - previousX, y - previousY) / 2));
     for (var i = 1; i <= steps; i++) {
         var testX = previousX + (x - previousX) * i / steps;
@@ -404,18 +471,61 @@ function moveMouse(event) {
     }
     previousX = x;
     previousY = y;
-    position(mouse, Math.max(0, Math.min(100, x)), Math.max(0, Math.min(100, y)));
+    position(mouse, x, y);
+}
+
+function mouseDefeat() {
+    var elapsed = (performance.now() - start) / 1000;
+    dragging = false;
+    if (pointer !== null && mouse.hasPointerCapture(pointer)) mouse.releasePointerCapture(pointer);
+    pointer = null;
+    mouse.disabled = true;
+    answer(elapsed, false, 'Мышка сошла с дорожки.');
+    if (stage !== 'answered') return;
+    mouse.innerHTML = '<svg class="defeat-face" viewBox="0 0 48 48" aria-hidden="true"><circle cx="11" cy="12" r="9" fill="#a5a3a8"/><circle cx="37" cy="12" r="9" fill="#a5a3a8"/><circle cx="11" cy="12" r="5" fill="#e9b5b7"/><circle cx="37" cy="12" r="5" fill="#e9b5b7"/><path d="M24 7 C10 7 6 19 10 29 Q13 39 24 44 Q35 39 38 29 C42 19 38 7 24 7Z" fill="#b9b7bb"/><g stroke="#473b35" stroke-width="2.4" stroke-linecap="round"><path d="M15 24 l6 6 m0 -6 l-6 6 M27 24 l6 6 m0 -6 l-6 6"/></g><ellipse cx="24" cy="39" rx="4" ry="3" fill="#d68f96"/></svg>';
+    mouse.classList.add('mouse-defeat');
+    var sword = makeElement('span', 'object defeat-sword', '🗡️');
+    sword.setAttribute('aria-hidden', 'true');
+    var swordX = previousX + 10;
+    if (swordX > 90) swordX = previousX - 10;
+    position(sword, Math.max(8, Math.min(92, swordX)), Math.max(12, Math.min(85, previousY)));
+    next.disabled = true;
+    flashTimers.push(setTimeout(function () {
+        mouse.hidden = true;
+        sword.remove();
+        next.disabled = false;
+    }, 1500));
 }
 
 function collectCheese() {
-    if (level !== 2 || stage !== 'measure' || !dragging || cheeseTaken || !cheese) return;
-    if (Math.hypot(previousX - cheeseX, previousY - cheeseY) > 8) return;
+    if (level !== 2 || stage !== 'measure' || !dragging) return;
     if (deadline && Date.now() >= deadline) return;
-    cheeseTaken = true;
-    cheese.hidden = true;
-    collect.disabled = true;
+    var nearest = null;
+    var distance = 8;
+    for (var i = 0; i < cheeses.length; i++) {
+        var cheese = cheeses[i];
+        if (cheese.taken) continue;
+        var current = Math.hypot(previousX - cheese.x, previousY - cheese.y);
+        if (current <= distance) {
+            nearest = cheese;
+            distance = current;
+        }
+    }
+    if (!nearest) return;
+    if (!nearRoute(previousX, previousY) || !nearRoute(nearest.x, nearest.y)) {
+        leftRoute = true;
+        nearest.taken = true;
+        nearest.element.hidden = true;
+        mouseDefeat();
+        return;
+    }
+    if (leftRoute) return;
+    nearest.taken = true;
+    nearest.element.hidden = true;
+    cheeseCount++;
+    collect.disabled = cheeseCount === cheeses.length;
     addScore(20);
-    result.textContent = 'Сыр собран! +20 баллов.';
+    result.textContent = 'Сыр собран! +20 баллов. Всего: ' + cheeseCount + '/' + cheeses.length + '.';
     showInfo();
 }
 
@@ -516,13 +626,17 @@ document.getElementById('backMap').addEventListener('click', function () { finis
 end.addEventListener('click', function () { finishLevel('Уровень завершён досрочно.'); });
 startPreview.addEventListener('click', function () { if (action) action(); });
 next.addEventListener('click', function () {
-    if (stage !== 'answered') return;
+    if (stage !== 'answered' || next.disabled) return;
     if (round === 5) finishLevel('Все задания выполнены.');
     else startRound();
 });
 testAnswer.addEventListener('click', function () {
     if (!testMode || testAnswer.hidden) return;
-    clearField();
+    if (level === 2 && dragging && leftRoute) {
+        mouseDefeat();
+        return;
+    }
+    if (level !== 1) clearField();
     stage = 'measure';
     answer(seconds, true);
 });
@@ -544,6 +658,11 @@ document.addEventListener('pointermove', function (event) {
 document.addEventListener('pointerup', function (event) {
     if (!dragging || event.pointerId !== pointer) return;
     moveMouse(event);
+    if (!dragging || stage !== 'measure') return;
+    if (leftRoute) {
+        mouseDefeat();
+        return;
+    }
     dragging = false;
     var distance = Math.hypot(previousX - points[points.length - 1][0], previousY - points[points.length - 1][1]);
     mouse.disabled = true;
@@ -551,6 +670,10 @@ document.addEventListener('pointerup', function (event) {
 });
 document.addEventListener('pointercancel', function (event) {
     if (!dragging || event.pointerId !== pointer) return;
+    if (leftRoute) {
+        mouseDefeat();
+        return;
+    }
     dragging = false;
     mouse.disabled = true;
     answer((performance.now() - start) / 1000, false);

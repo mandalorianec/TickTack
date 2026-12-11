@@ -702,3 +702,106 @@ th {
         padding: 6px 10px;
     }
 }
+.round-summary {
+    position: absolute;
+    top: 6%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(90%, 600px);
+    padding: 10px 12px;
+    border: 2px solid #a9c49b;
+    border-radius: 12px;
+    background: #f5f8e9;
+    color: #355739;
+    text-align: center;
+    font-weight: bold;
+    font-size: clamp(12px, 2.2vw, 17px);
+    z-index: 4;
+}
+
+.summary-error {
+    background: #f9e3dc;
+    border-color: #db9a87;
+    color: #843e34;
+}
+
+.lamp-success {
+    animation: lampSuccess 2.5s ease-in-out 2;
+}
+
+.lamp-error {
+    animation: lampError 2.5s ease-in-out 2;
+}
+
+@keyframes lampSuccess {
+    0%, 100% {
+        background: var(--first-color);
+        border-color: var(--first-color);
+        box-shadow: 0 0 24px var(--first-color);
+        color: #263f3d;
+    }
+    50% {
+        background: var(--second-color);
+        border-color: var(--second-color);
+        box-shadow: 0 0 34px var(--second-color);
+        color: #263f3d;
+    }
+}
+
+@keyframes lampError {
+    0%, 100% {
+        background: #e87972;
+        border-color: #ffb6a9;
+        box-shadow: 0 0 24px #ef776d;
+    }
+    50% {
+        background: #89514e;
+        border-color: #b87873;
+        box-shadow: 0 0 4px #b87873;
+    }
+}
+
+#next:disabled {
+    background: #a7b49b;
+    box-shadow: none;
+}
+
+.mouse-defeat {
+    animation: mouseDefeat 1.5s ease-in-out forwards;
+    pointer-events: none;
+}
+
+.defeat-face {
+    display: block;
+    width: 1em;
+    height: 1.1em;
+}
+
+.defeat-sword {
+    font-size: clamp(26px, 5vh, 44px);
+    pointer-events: none;
+    z-index: 4;
+    animation: swordSpin 1.5s ease-out forwards;
+}
+
+@keyframes mouseDefeat {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    30%, 65% { transform: translate(-50%, -50%) rotate(180deg); opacity: 1; }
+    100% { transform: translate(-50%, -50%) rotate(180deg) scale(.3); opacity: 0; }
+}
+
+@keyframes swordSpin {
+    0% { transform: translate(-50%, -50%) rotate(-40deg) scale(.5); opacity: 0; }
+    25% { opacity: 1; }
+    70% { transform: translate(-50%, -100%) rotate(320deg); opacity: 1; }
+    100% { transform: translate(-50%, -150%) rotate(440deg) scale(.5); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lamp-success, .lamp-error, .mouse-defeat, .defeat-sword {
+        animation: none;
+    }
+    .lamp-success { background: #92e6a7; color: #263f3d; }
+    .lamp-error { background: #e87972; }
+    .mouse-defeat { opacity: .5; }
+}
