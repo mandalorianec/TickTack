@@ -805,3 +805,16 @@ th {
     .lamp-error { background: #e87972; }
     .mouse-defeat { opacity: .5; }
 }
+
+.header-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#soundToggle[aria-pressed="false"] {
+    background: #dce5d2;
+    color: #53654b;
+}

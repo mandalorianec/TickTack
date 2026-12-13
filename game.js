@@ -128,6 +128,7 @@ function stopFlashes() {
 }
 
 function clearField() {
+    stopRoundSound();
     stopFlashes();
     clearInterval(lampTimer);
     lampTimer = 0;
@@ -209,6 +210,7 @@ function answer(elapsed, valid, failure) {
     next.textContent = round === 5 ? 'К карте' : 'Следующее задание';
     next.hidden = false;
     if (level === 1) showLampResult(success);
+    playRoundSound(success);
     showTime();
 }
 

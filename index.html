@@ -5,12 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Тик-так</title>
     <link rel="stylesheet" href="style.css">
+    <script src="sound.js" defer></script>
     <script src="game.js" defer></script>
 </head>
 <body>
     <header class="header">
         <h1>Тик-так</h1>
-        <button id="openRating" class="small">🏆 Рейтинг</button>
+        <div class="header-actions">
+            <button id="soundToggle" type="button" class="small" aria-label="Звук" aria-pressed="true">Звук: вкл.</button>
+            <button id="openRating" class="small">🏆 Рейтинг</button>
+        </div>
     </header>
     <main>
         <section id="welcome" class="screen">
